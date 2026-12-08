@@ -123,8 +123,13 @@ def main():
     pub = json.load(open(chemin_pub, encoding="utf-8")) if os.path.exists(chemin_pub) else {}
     maintenant = datetime.datetime.now(TZ)
     auj = maintenant.date().isoformat()
-    a_faire = [p for p in cal if p.get("d") == auj and p["d"] not in pub and p.get("auto")
-               and maintenant.strftime("%H:%M") >= p["auto"]]
+    # 08.12 : GitHub lance parfois le robot avec des heures de retard (le 6.12, rien entre 18 h 44 et 1 h).
+    # Un post de la veille qui n'est pas parti est rattrapé jusqu'à midi le lendemain (et pas publié deux fois :
+    # deja_en_ligne le repère s'il a été posté à la main entre-temps).
+    hier = (maintenant.date() - datetime.timedelta(days=1)).isoformat()
+    a_faire = [p for p in cal if p.get("d") and p["d"] not in pub and p.get("auto")
+               and ((p["d"] == auj and maintenant.strftime("%H:%M") >= p["auto"])
+                    or (p["d"] == hier and maintenant.hour < 12))]
     prochain = next((p for p in cal if p.get("d") and p.get("auto") and (p["d"], p["auto"]) > (auj, maintenant.strftime("%H:%M")) and p["d"] not in pub), None)
     if not a_faire:
         print("Rien à publier maintenant." + (f" Prochain : {prochain['d']} à {prochain['auto']} · {prochain['t']}" if prochain else ""))
